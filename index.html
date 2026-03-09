@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Món quà 8/3 Đặc Biệt</title>
+    <style>
+        body { margin: 0; padding: 0; overflow: hidden; background-color: #050002; touch-action: none; }
+        canvas { display: block; position: absolute; top: 0; left: 0; z-index: 1; }
+        #title {
+            position: absolute; top: 10%; width: 100%; text-align: center;
+            color: #ff2d95; font-family: 'Arial', sans-serif;
+            font-size: 3.5rem; font-weight: bold; pointer-events: none;
+            text-shadow: 0 0 15px rgba(255, 45, 149, 0.7);
+            z-index: 2;
+        }
+    </style>
+</head>
+<body>
+    <div id="title">HAPPY 8/3!</div>
+    <canvas id="canvas"></canvas>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        let width, height, scrollY;
+        const hearts = [];
+        const particles = [];
+
+        const messages = [
+            "Chúc mừng ngày Quốc tế Phụ nữ 8/3!",
+            "Chúc bạn luôn rạng rỡ như những bông hoa,",
+            "Mạnh mẽ như những đóa hồng,",
+            "Và luôn nhận được thật nhiều yêu thương.",
+            "",
+            "Chạm vào màn hình để bắn pháo hoa!",
+            "--- From Triết ---"
+        ];
+
+        function resize() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+            if (!scrollY) scrollY = height;
+        }
+
+        class Heart {
+            constructor() { this.reset(true); }
+            reset(firstTime = false) {
+                this.x = Math.random() * width;
+                this.y = firstTime ? Math.random() * height : -50;
+                this.size = Math.random() * 15 + 10;
+                this.speed = Math.random() * 2 + 1;
+                this.color = ['#ff2d95', '#ff69b4', '#ff1493', '#fb3f3f'][Math.floor(Math.random() * 4)];
+                this.opacity = Math.random() * 0.6 + 0.4;
+            }
+            update() {
+                this.y += this.speed;
+                if (this.y > height + 50) this.reset();
+            }
+            draw() {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.beginPath();
+                ctx.fillStyle = this.color;
+                ctx.globalAlpha = this.opacity;
+                
+                // Vẽ trái tim chuẩn
+                const n = 20;
+                for (let i = 0; i < n; i++) {
+                    const t = (i / n) * Math.PI * 2;
+                    const x = this.size * 16 * Math.pow(Math.sin(t), 3) / 16;
+                    const y = -this.size * (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 16;
+                    if (i === 0) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                }
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        class Firework {
+            constructor(x, y) {
+                this.x = x; this.y = y;
+                const angle = Math.random() * Math.PI * 2;
+                const speed = Math.random() * 5 + 2;
+                this.vx = Math.cos(angle) * speed;
+                this.vy = Math.sin(angle) * speed;
+                this.life = 1.0;
+                this.color = `hsl(${Math.random() * 360}, 100%, 60%)`;
+            }
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                this.vy += 0.1;
+                this.life -= 0.02;
+            }
+            draw() {
+                ctx.fillStyle = this.color;
+                ctx.globalAlpha = this.life;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, 3, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        for (let i = 0; i < 60; i++) hearts.push(new Heart());
+
+        function loop() {
+            ctx.clearRect(0, 0, width, height);
+            ctx.fillStyle = '#050002';
+            ctx.fillRect(0, 0, width, height);
+
+            hearts.forEach(h => { h.update(); h.draw(); });
+
+            for (let i = particles.length - 1; i >= 0; i--) {
+                particles[i].update();
+                particles[i].draw();
+                if (particles[i].life <= 0) particles.splice(i, 1);
+            }
+
+            // Vẽ lời chúc
+            ctx.globalAlpha = 1;
+            ctx.textAlign = "center";
+            scrollY -= 0.7;
+            if (scrollY < -500) scrollY = height;
+
+            messages.forEach((text, i) => {
+                let y = scrollY + (i * 50);
+                if (y > 150 && y < height + 50) {
+                    ctx.font = text.includes("From") ? "bold 22px Times New Roman" : "italic 20px Times New Roman";
+                    ctx.fillStyle = text.includes("From") ? "#FFD700" : "#ffffff";
+                    ctx.fillText(text, width / 2, y);
+                }
+            });
+            requestAnimationFrame(loop);
+        }
+
+        function createFirework(x, y) {
+            for (let i = 0; i < 40; i++) particles.push(new Firework(x, y));
+        }
+
+        window.addEventListener('mousedown', e => createFirework(e.clientX, e.clientY));
+        window.addEventListener('touchstart', e => createFirework(e.touches[0].clientX, e.touches[0].clientY));
+        window.addEventListener('resize', resize);
+        
+        resize();
+        loop();
+    </script>
+</body>
+</html>
